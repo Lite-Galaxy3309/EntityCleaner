@@ -1,0 +1,46 @@
+name: EntityCleaner
+version: '1.0.0'
+main: com.minecraftwork.entitycleaner.EntityCleanerPlugin
+api-version: '1.20'
+authors: [Minecraft-Work]
+description: 使用 /cleaner 指令按分类清理生物与掉落物,支持范围、物品白名单与循环清理;并提供 /cleaner optimize 性能优化与 /cleaner memory 内存释放 (Paper 1.20.1)
+website: https://papermc.io
+folia-supported: false
+
+commands:
+  cleaner:
+    description: 清理生物与掉落物
+    usage: /cleaner help
+    permission: cleaner.use
+    permission-message: §c你没有权限使用该指令。
+    aliases: [ec, clearlag, ecleaner, 清理]
+
+permissions:
+  cleaner.use:
+    description: 允许使用 /cleaner 指令(默认给予所有子权限)
+    default: op
+    children:
+      cleaner.clean: true
+      cleaner.mobs: true
+      cleaner.items: true
+      cleaner.timer: true
+      cleaner.optimize: true
+      cleaner.admin: true
+  cleaner.clean:
+    description: 允许执行默认清理与 /cleaner clean
+    default: op
+  cleaner.mobs:
+    description: 允许按分类清理 (hostile/neutral/passive/drops/other)
+    default: op
+  cleaner.items:
+    description: 允许按物品白名单清理掉落物
+    default: op
+  cleaner.timer:
+    description: 允许开启/关闭循环清理并修改其参数
+    default: op
+  cleaner.optimize:
+    description: 允许使用 /cleaner optimize 执行性能优化与 /cleaner memory 释放内存,以及查看 /cleaner perf
+    default: op
+  cleaner.admin:
+    description: 允许修改默认半径、默认世界与重载配置
+    default: op

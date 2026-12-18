@@ -1,0 +1,153 @@
+# ============================================================
+#  EntityCleaner - Paper 1.20.1
+#  用 /cleaner 指令清理生物与掉落物
+#  修改后执行 /cleaner reload 生效(循环清理会自动重启并按新参数计时)
+# ============================================================
+
+defaults:
+  # 不写半径时默认使用多大的范围。
+  #   0 或负数 = 全图(整个世界)
+  #   大于 0   = 以执行者(控制台则用世界出生点)为中心的这个半径
+  radius: 0
+  # 默认清理哪些世界。留空表示「跟随指令执行者所在的世界」。
+  # 例: world
+  world: ''
+  # 注意:/cleaner clean(带不带半径都一样)永远只清「生物 + 掉落物」:
+  #   hostile / neutral / passive / drop
+  # 船与矿车(vehicle)、物品展示框/画/拴绳结/盔甲架(decor)、
+  # 掉落方块/TNT/展示实体(other)都是玩家财物或插件挂件,
+  # 必须显式用 /cleaner vehicle | /cleaner decor | /cleaner other 才会清理。
+  # 想把这些也纳入循环清理,写到下面的 auto.categories 里。
+
+limits:
+  # 半径上限,超过会被自动收窄,防止误清全图。
+  max-radius: 5000
+  # 循环清理允许的最小间隔(秒),防止把服务器刷爆。
+  min-interval-seconds: 5
+  # 单次最多清理多少个实体。0 = 不限制。
+  max-entities-per-run: 0
+
+# ---------- 循环清理 ----------
+auto:
+  # 服务器启动时是否自动开始循环清理。
+  # 游戏内也可以随时用 /cleaner timer on / off 开关。
+  schedule: false
+  # 循环间隔(秒)。
+  interval-seconds: 300
+  # 循环清理的分类。逗号分隔,也支持 all。
+  #   hostile(敌对) neutral(中立) passive(被动) drop(掉落物)
+  #   vehicle(船/矿车) decor(展示框/画/拴绳结/盔甲架) other(掉落方块/TNT/展示实体)
+  # 默认不含 passive / vehicle / decor / other,避免误删玩家的东西;
+  # 要清哪些就显式写出来,例如 'hostile,neutral,drop,vehicle'。
+  categories: 'hostile,neutral,drop'
+  # 循环清理的半径。0 = 全图;大于 0 = 以各世界出生点为中心。
+  radius: 0
+  # 循环清理的世界。留空 = 所有世界(逐世界清理)。
+  world: ''
+  # 清理前多少秒开始倒数提醒玩家。0 = 不提醒。
+  warn-before-seconds: 5
+  # 是否在屏幕上方显示倒计时 BossBar。
+  boss-bar: true
+
+# ---------- 保护规则 ----------
+protect:
+  # 用命名牌命名过的生物是否保护(不清理)。
+  named-entities: true
+  # 已驯服的宠物(狼/猫/马/鹦鹉等)是否保护。
+  tamed-entities: true
+  # 注意:玩家、村民、流浪商人、僵尸村民,以及
+  # 末影龙 / 循声守卫 / 凋零 / 远古守卫者 / 末影水晶 属于硬编码保护,永远不清理。
+
+# ---------- 特效 ----------
+effects:
+  # 清理完成时的音效(Bukkit Sound 名称),留空则关闭。
+  sound: entity.enderman.teleport
+  # 清理完成时的粒子(Particle 名称),留空则关闭。
+  particle: cloud
+
+# ============================================================
+#  性能优化与资源释放
+#  用 /cleaner optimize 立即执行,/cleaner perf 查看性能快照。
+# ============================================================
+optimize:
+  # 优化功能总开关。关闭后 /cleaner optimize 与自动优化都不生效。
+  enabled: true
+
+  # 服务器启动时是否自动开始周期优化。
+  schedule: false
+  # 自动优化的间隔(秒)。
+  interval-seconds: 600
+
+  # 只在服务器确实有压力时才优化(推荐开启)。
+  # 关闭后每个周期都会无条件执行一次。
+  only-when-lagging: true
+  # TPS 低于该值即视为需要优化。
+  tps-threshold: 18.0
+  # 内存占用高于该百分比即视为需要优化。
+  memory-threshold-percent: 85.0
+
+  # ---------- 释放资源:卸载空闲区块 ----------
+  # 把周围没有玩家、且非强制加载的区块存档后卸载,释放内存。
+  # 不会删除任何实体(实体随区块存盘),玩家附近的区块永远保留。
+  unload-idle-chunks: true
+  # 区块周围多少格(按区块计)内有玩家就保留。
+  # 4 表示 9x9 个区块的保护区,即玩家视野范围之外才卸载。
+  chunk-player-range: 4
+  # 每 tick 最多卸载几个区块。卸载会触发存档,数字越大越省时间但越容易掉刻。
+  chunks-per-tick: 3
+  # 单次最多卸载多少个区块。0 = 不限制。
+  # 默认 400 是为了把一次优化的开销控制在几百毫秒以内。
+  max-chunks-per-run: 400
+
+  # ---------- 减少实体:合并与清理掉落物 ----------
+  # 把附近同类且能叠在一起的掉落物合成一堆,直接减少实体数量。
+  # 注意:不改变物品总量,只是合并堆叠。
+  merge-items: true
+  # 合并判定半径(格)。
+  merge-radius: 4.0
+
+  # 清理存活过久的掉落物,不用等原版 5 分钟自然消失。
+  clear-old-items: true
+  # 掉落物存活多少秒后清理。
+  item-max-age-seconds: 120
+
+  # 清理存活过久的经验球。
+  clear-old-orbs: true
+  # 经验球存活多少秒后清理。
+  orb-max-age-seconds: 180
+
+  # ---------- 收尾 ----------
+  # 优化结束后是否保存所有世界(把脏区块写盘,释放区块缓存)。
+  save-worlds: true
+  # 单次优化最多处理多少个实体。0 = 不限制。
+  max-entities-per-run: 0
+
+  # ---------- 内存释放 ----------
+  # 优化结束后是否尝试释放内存。
+  #
+  # 说明:Bukkit 没有直接「还内存」的 API。真正有效的是上面 unload-idle-chunks
+  # 把区块卸掉 —— 区块对象变成垃圾之后,下面这两项才有意义:
+  #   1. unload-empty-worlds:卸载没有玩家的世界(内存大头,但副作用也大,默认关)
+  #   2. 内存超过 memory-gc-threshold-percent 时调用 System.gc() 提示 JVM 回收
+  #
+  # 注意:System.gc() 只是给 JVM 的「建议」,JVM 可以不理会;而且它是
+  # Stop-The-World 的,调用本身会带来一次停顿。所以这里设了阈值与冷却,
+  # 内存不高时根本不调用 —— 频繁 Full GC 会让服务器比不释放还卡。
+  release-memory: true
+
+  # 内存占用达到该百分比才调用 System.gc()。低于此值只做温和释放。
+  # 设成 0 表示每次都调用(不推荐,除非你很清楚在做什么)。
+  memory-gc-threshold-percent: 70.0
+
+  # 两次显式 GC 之间至少间隔多少秒,防止被反复触发。
+  gc-cooldown-seconds: 60
+
+  # 是否卸载「没有任何玩家」的世界。
+  #
+  # 这是最有效的内存释放手段 —— 一个加载中的世界会常驻大量区块、实体与生成数据。
+  # 但卸载会让 Bukkit 把它从世界列表移除,其他插件若缓存了该世界的引用可能出错,
+  # 而且主世界永远不会被卸载(至少保留一个)。
+  #
+  # 只有确定某个世界(例如资源世界 / 活动世界)平时没人去、且没有插件依赖它时
+  # 才建议开启。默认关闭。
+  unload-empty-worlds: false
